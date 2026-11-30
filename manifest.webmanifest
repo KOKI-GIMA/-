@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "ひびのしおり",
+  "short_name": "ひびのしおり",
+  "lang": "ja",
+  "description": "日々の気持ちと言葉を残す日本語の日記帳",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f1",
+  "theme_color": "#315744",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
