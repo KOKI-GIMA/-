@@ -47,6 +47,7 @@ const moodButtons = moods.map(([emoji, label], index) => {
   button.append(icon, label);
   button.addEventListener('click', () => {
     mood = mood === index ? null : index;
+    clearSaveNotice();
     updateEditor();
   });
   byId('moods').append(button);
@@ -57,6 +58,10 @@ function updateEditor() {
   moodButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(mood === index)));
   byId('count').textContent = Array.from(body.value).length.toLocaleString('ja-JP') + ' 文字';
   byId('delete').hidden = activeEntry === null || !Object.hasOwn(entries, activeEntry);
+}
+
+function clearSaveNotice() {
+  if (status.textContent === '保存しました。') status.textContent = '';
 }
 
 function currentDraft() {
@@ -85,16 +90,20 @@ function openEditor(day, key = null, restoreDraft = true) {
   updateEditor();
 }
 
-function finishEditing(message) {
+function resetEditor() {
   drafts.delete(draftKey());
   activeDate = undefined;
   openEditor(todayKey, null, false);
+}
+
+function finishDeleting() {
+  resetEditor();
   search.value = '';
   showHistory(true);
   byId('heading').focus();
   const notice = byId('history-status');
   notice.hidden = false;
-  notice.textContent = message;
+  notice.textContent = '日記を削除しました。';
   window.scrollTo(0, 0);
 }
 
@@ -205,6 +214,7 @@ date.addEventListener('change', () => {
   }
 });
 body.addEventListener('input', updateEditor);
+editor.addEventListener('input', clearSaveNotice);
 search.addEventListener('input', renderHistory);
 byId('nav-write').addEventListener('click', () => showHistory(false));
 byId('nav-history').addEventListener('click', () => showHistory(true));
@@ -216,11 +226,15 @@ editor.addEventListener('submit', event => {
     status.textContent = '気分・タイトル・本文のいずれかを入力してください。';
     return;
   }
-  if (persist(draft)) finishEditing('日記を保存しました。');
+  if (persist(draft)) {
+    resetEditor();
+    renderHistory();
+    status.textContent = '保存しました。';
+  }
 });
 byId('delete').addEventListener('click', () => {
   if (activeEntry === null || !window.confirm('この日記を削除しますか？')) return;
-  if (persist(null)) finishEditing('日記を削除しました。');
+  if (persist(null)) finishDeleting();
 });
 
 openEditor(todayKey);
