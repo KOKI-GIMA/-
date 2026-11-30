@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<script src="app.js?v=3" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -39,8 +39,9 @@
 <main>
   <header class="page-head">
     <div class="kicker"><svg><use href="#leaf"/></svg> MY DAILY JOURNAL</div>
-    <h1 id="heading">日記を書く</h1>
+    <h1 id="heading" tabindex="-1">日記を書く</h1>
     <p id="subtitle">今日の気持ちや出来事を、言葉にして残しましょう。</p>
+    <p id="history-status" role="status" hidden></p>
   </header>
   <div class="columns">
     <form id="editor" class="card editor">

@@ -1,7 +1,7 @@
 const cachePrefix = 'hibinote-shell-' + self.registration.scope + '-';
-const cacheName = cachePrefix + 'v2';
+const cacheName = cachePrefix + 'v3';
 const assets = [
-  './', './index.html', './style.css', './app.js', './landscape.webp',
+  './', './index.html', './style.css', './app.js?v=3', './landscape.webp',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'
 ].map(path => new URL(path, self.registration.scope).href);
 const shell = new URL('./', self.registration.scope);
