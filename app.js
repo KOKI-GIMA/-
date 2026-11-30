@@ -119,7 +119,8 @@ function renderHistory() {
     const entry = entries[key];
     return [entry.title, entry.body, entryDate(key), dateLabel(entryDate(key)), moods[entry.mood]?.[1]].some(value => value?.toLocaleLowerCase().includes(query));
   });
-  byId('total').textContent = (query ? matches.length : all.length).toLocaleString('ja-JP') + ' 件';
+  const visible = historyMode ? matches : matches.slice(0, 2);
+  byId('total').textContent = visible.length.toLocaleString('ja-JP') + ' 件';
   list.replaceChildren();
   if (!matches.length) {
     const empty = document.createElement('div');
@@ -135,7 +136,7 @@ function renderHistory() {
     list.append(empty);
     return;
   }
-  for (const key of historyMode || query ? matches : matches.slice(0, 5)) {
+  for (const key of visible) {
     const entry = entries[key];
     const button = document.createElement('button');
     button.className = 'entry';
