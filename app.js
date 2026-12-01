@@ -17,6 +17,7 @@ let activeDate;
 let activeEntry = null;
 let mood = null;
 let historyMode = false;
+let selectedEntry = null;
 let storageError = false;
 
 try {
@@ -58,6 +59,7 @@ function updateEditor() {
   moodButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(mood === index)));
   byId('count').textContent = Array.from(body.value).length.toLocaleString('ja-JP') + ' 文字';
   byId('delete').hidden = activeEntry === null || !Object.hasOwn(entries, activeEntry);
+  byId('cancel-edit').hidden = activeEntry === null;
 }
 
 function clearSaveNotice() {
@@ -90,21 +92,16 @@ function openEditor(day, key = null, restoreDraft = true) {
   updateEditor();
 }
 
-function resetEditor() {
+function resetEditor(restoreDraft = false) {
   drafts.delete(draftKey());
   activeDate = undefined;
-  openEditor(todayKey, null, false);
+  openEditor(todayKey, null, restoreDraft);
 }
 
-function finishDeleting() {
-  resetEditor();
-  search.value = '';
-  showHistory(true);
-  byId('heading').focus();
+function showHistoryNotice(message) {
   const notice = byId('history-status');
   notice.hidden = false;
-  notice.textContent = '日記を削除しました。';
-  window.scrollTo(0, 0);
+  notice.textContent = message;
 }
 
 function dateLabel(key) {
@@ -150,33 +147,58 @@ function renderHistory() {
     excerpt.textContent = entry.body;
     button.append(time, name);
     if (entry.body) button.append(excerpt);
-    button.addEventListener('click', () => {
-      openEditor(entryDate(key), key);
-      showHistory(false);
-      date.focus();
-      window.scrollTo(0, 0);
-    });
+    button.addEventListener('click', () => navigate(true, key));
     list.append(button);
   }
 }
 
-function showHistory(show) {
-  historyMode = show;
+function navigate(records, key = null) {
+  const nextUrl = records ? '#records' : location.pathname + location.search;
+  if (records !== (location.hash === '#records')) history.pushState(null, '', nextUrl);
+  showPage(records, key);
+  byId('heading').focus();
+  window.scrollTo(0, 0);
+}
+
+function showPage(records, key = null) {
+  if (activeEntry !== null) openEditor(todayKey);
+  historyMode = records;
+  selectedEntry = records ? key : null;
   const notice = byId('history-status');
   notice.textContent = '';
   notice.hidden = true;
-  editor.hidden = show;
-  document.body.classList.toggle('history-mode', show);
-  for (const [id, selected] of [['nav-write', !show], ['nav-history', show]]) {
+  document.body.classList.toggle('history-mode', records);
+  for (const [id, selected] of [['nav-write', !records], ['nav-history', records]]) {
     const button = byId(id);
     button.classList.toggle('active', selected);
     if (selected) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  byId('heading').textContent = show ? '記録を見る' : '日記を書く';
-  byId('subtitle').textContent = show ? 'これまでに書いた日記を読み返しましょう。' : '今日の気持ちや出来事を、言葉にして残しましょう。';
-  byId('history-title').textContent = show ? 'すべての日記' : '最近の日記';
-  renderHistory();
+  updatePage();
+}
+
+function updatePage() {
+  const editing = activeEntry !== null;
+  const entry = selectedEntry === null ? null : entries[selectedEntry];
+  editor.hidden = historyMode && !editing;
+  byId('history-card').hidden = Boolean(entry);
+  byId('entry-detail').hidden = !entry || editing;
+  byId('heading').textContent = editing ? '日記を編集' : entry ? '日記を読む' : historyMode ? '記録を見る' : '日記を書く';
+  const subtitle = byId('subtitle');
+  subtitle.hidden = Boolean(entry);
+  subtitle.textContent = historyMode ? 'これまでに書いた日記を読み返しましょう。' : '今日の気持ちや出来事を、言葉にして残しましょう。';
+  byId('history-title').textContent = historyMode ? 'すべての日記' : '最近の日記';
+  if (entry) {
+    const day = entryDate(selectedEntry);
+    const time = byId('detail-date');
+    time.dateTime = day;
+    time.textContent = dateLabel(day);
+    byId('detail-mood').textContent = moods[entry.mood]?.join(' ') ?? '';
+    byId('detail-title').textContent = entry.title || '無題の日記';
+    byId('detail-body').textContent = entry.body;
+  } else {
+    renderHistory();
+  }
 }
 
 function persist(entry) {
@@ -190,17 +212,19 @@ function persist(entry) {
       status.textContent = 'この日記は別の画面で削除されました。';
       return false;
     }
+    let key = activeEntry;
     if (entry === null) {
       delete next[activeEntry];
     } else if (activeEntry !== null && entryDate(activeEntry) === date.value) {
       next[activeEntry] = entry;
     } else {
       if (activeEntry !== null) delete next[activeEntry];
-      next[date.value + '#' + crypto.randomUUID()] = entry;
+      key = date.value + '#' + crypto.randomUUID();
+      next[key] = entry;
     }
     localStorage.setItem(storageKey, JSON.stringify(next));
     entries = next;
-    return true;
+    return key;
   } catch {
     status.textContent = '保存できませんでした。ブラウザの設定や空き容量を確認してください。';
     return false;
@@ -217,29 +241,53 @@ date.addEventListener('change', () => {
 body.addEventListener('input', updateEditor);
 editor.addEventListener('input', clearSaveNotice);
 search.addEventListener('input', renderHistory);
-byId('nav-write').addEventListener('click', () => showHistory(false));
-byId('nav-history').addEventListener('click', () => showHistory(true));
+byId('nav-write').addEventListener('click', () => navigate(false));
+byId('nav-history').addEventListener('click', () => navigate(true));
+window.addEventListener('hashchange', () => showPage(location.hash === '#records'));
+byId('back-to-records').addEventListener('click', () => navigate(true));
+byId('edit-entry').addEventListener('click', () => {
+  if (selectedEntry === null || !Object.hasOwn(entries, selectedEntry)) return;
+  openEditor(entryDate(selectedEntry), selectedEntry);
+  byId('history-status').hidden = true;
+  updatePage();
+  title.focus();
+});
+byId('cancel-edit').addEventListener('click', () => {
+  resetEditor(true);
+  navigate(true, selectedEntry);
+});
 editor.addEventListener('submit', event => {
   event.preventDefault();
-  if (!date.value || !date.validity.valid) return;
+  if (editor.hidden || !date.value || !date.validity.valid) return;
   const draft = currentDraft();
   if (!draft.title.trim() && !draft.body.trim() && mood === null) {
     status.textContent = '気分・タイトル・本文のいずれかを入力してください。';
     return;
   }
-  if (persist(draft)) {
-    resetEditor();
+  const key = persist(draft);
+  if (!key) return;
+  const editing = activeEntry !== null;
+  resetEditor(editing);
+  if (editing) {
+    navigate(true, key);
+    showHistoryNotice('保存しました。');
+  } else {
     renderHistory();
     status.textContent = '保存しました。';
   }
 });
 byId('delete').addEventListener('click', () => {
-  if (activeEntry === null || !window.confirm('この日記を削除しますか？')) return;
-  if (persist(null)) finishDeleting();
+  if (editor.hidden || activeEntry === null || !window.confirm('この日記を削除しますか？')) return;
+  if (persist(null)) {
+    resetEditor(true);
+    search.value = '';
+    navigate(true);
+    showHistoryNotice('日記を削除しました。');
+  }
 });
 
 openEditor(todayKey);
-renderHistory();
+showPage(location.hash === '#records');
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(error => {

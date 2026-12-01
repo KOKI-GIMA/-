@@ -10,8 +10,8 @@
 <meta name="theme-color" content="#315744">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=7">
-<script src="app.js?v=5" defer></script>
+<link rel="stylesheet" href="style.css?v=8">
+<script src="app.js?v=8" defer></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -49,13 +49,22 @@
       <fieldset class="moods"><legend>今日の気分</legend><div class="mood-list" id="moods"></div></fieldset>
       <div class="field"><label for="title">タイトル</label><input id="title" maxlength="100" placeholder="今日の一日にタイトルをつける"></div>
       <div class="field"><label for="body">本文</label><div class="paper"><textarea id="body" placeholder="今日はどんな一日でしたか？"></textarea><div id="count">0 文字</div></div></div>
-      <footer class="editor-footer"><button type="button" class="subtle" id="delete" hidden><svg><use href="#trash"/></svg>削除</button><span id="status" role="status"></span><button class="primary" type="submit"><svg><use href="#book"/></svg>日記を保存</button></footer>
+      <footer class="editor-footer"><button type="button" class="subtle" id="delete" hidden><svg><use href="#trash"/></svg>削除</button><button type="button" class="secondary" id="cancel-edit" hidden>キャンセル</button><span id="status" role="status"></span><button class="primary" type="submit"><svg><use href="#book"/></svg>日記を保存</button></footer>
     </form>
-    <section class="card history" aria-labelledby="history-title">
+    <section id="history-card" class="card history" aria-labelledby="history-title">
       <div class="history-head"><div><svg><use href="#calendar"/></svg><h2 id="history-title">最近の日記</h2></div><span id="total">0 件</span></div>
       <label class="search"><svg><use href="#search-icon"/></svg><input id="search" type="search" placeholder="日記を検索" aria-label="日記を検索"></label>
       <div id="entries"></div>
     </section>
+    <article id="entry-detail" class="card entry-detail" aria-labelledby="detail-title" hidden>
+      <div class="detail-meta"><time id="detail-date"></time><span id="detail-mood"></span></div>
+      <h2 id="detail-title"></h2>
+      <div id="detail-body" class="detail-body"></div>
+      <footer class="detail-actions">
+        <button type="button" class="secondary" id="back-to-records">記録一覧に戻る</button>
+        <button type="button" class="primary" id="edit-entry"><svg><use href="#pen"/></svg>編集する</button>
+      </footer>
+    </article>
   </div>
 </main>
 </div>
